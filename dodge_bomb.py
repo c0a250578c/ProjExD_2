@@ -26,20 +26,20 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     return inside_x, inside_y
 
 
-def game_over(screen: pg.Surface) -> None:
-    """画面を暗くし、泣いているこうかとんとGame Overを5秒間表示する。"""
-    overlay = pg.Surface(screen.get_size())
-    overlay.fill((0, 0, 0))
+def game_over(screen: pg.Surface) -> None:  # 画面のSurfaceを受け取り、値は返さない
+    """画面を暗くし、泣いているこうかとんとGame Overを5秒間表示する。"""  # 関数の役割を説明するdocstring
+    overlay = pg.Surface(screen.get_size())  # 画面全体を覆えるように、同じ大きさの描画面を作る
+    overlay.fill((0, 0, 0))  # RGBの各値を0にして幕を黒く塗る
     overlay.set_alpha(200)  # 背景がうっすら見えるように黒い幕を半透明にする
-    screen.blit(overlay, (0, 0))
+    screen.blit(overlay, (0, 0))  # 左上から幕を重ねて画面全体を暗くする
 
-    text = pg.font.Font(None, 80).render("Game Over", True, (255, 255, 255))
-    crying_img = pg.image.load("fig/8.png").convert_alpha()
+    text = pg.font.Font(None, 80).render("Game Over", True, (255, 255, 255))  # 標準フォントで白い文字を描く。Trueで文字の縁をなめらかにする
+    crying_img = pg.image.load("fig/8.png").convert_alpha()  # 泣き顔の画像を読み込み、透明部分を保つ
 
-    center_x, center_y = screen.get_rect().center
-    screen.blit(crying_img, crying_img.get_rect(center=(center_x, center_y - 70)))
-    screen.blit(text, text.get_rect(center=(center_x, center_y + 30)))
-    pg.display.update()
+    center_x, center_y = screen.get_rect().center  # 画像と文字を中央にそろえるために画面の中心座標を取る
+    screen.blit(crying_img, crying_img.get_rect(center=(center_x, center_y - 70)))  # 泣き顔の中心を画面中央より70ピクセル上に置く
+    screen.blit(text, text.get_rect(center=(center_x, center_y + 30)))  # 文字の中心を画面中央より30ピクセル下に置く
+    pg.display.update()  # 重ね描きした内容をウィンドウに反映する
     pg.time.wait(5000)  # 終了画面を読めるように5秒待つ
 
 
