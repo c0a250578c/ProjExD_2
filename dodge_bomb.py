@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -79,6 +80,20 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     }
 
 
+def chase_direction(
+    org: pg.Rect, dst: pg.Rect, current_xy: tuple[float, float]
+) -> tuple[float, float]:
+    """距離300未満なら現在の速度を保ち、それ以外では相手に向かう速度を返す。"""
+    dx = dst.centerx - org.centerx
+    dy = dst.centery - org.centery
+    distance = math.hypot(dx, dy)
+    if distance < 300:
+        return current_xy
+
+    scale = math.sqrt(50) / distance
+    return dx * scale, dy * scale
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -96,7 +111,7 @@ def main():
             random.randint(10, HEIGHT - 10),
         )
     )
-    vx, vy = 5, 5
+    vx, vy = 5.0, 5.0
 
     clock = pg.time.Clock()
     tmr = 0
@@ -125,6 +140,7 @@ def main():
         bb_img = bomb_images[level]
         bb_rct = bb_img.get_rect(center=bb_rct.center)  # 中心を保って判定範囲も拡大する
         speed = bomb_speeds[level]
+        vx, vy = chase_direction(bb_rct, kk_rct, (vx, vy))
         bb_rct.move_ip(vx * speed, vy * speed)
 
         inside_x, inside_y = check_bound(bb_rct)
