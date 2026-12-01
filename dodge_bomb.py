@@ -64,15 +64,15 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     left = pg.image.load("fig/3.png").convert_alpha()
     right = pg.transform.flip(left, True, False)  # 左向きの元画像を左右反転して右向きにする
     directions = {
-        (0, 0): (left, 0),
-        (-5, 0): (left, 0),
-        (-5, -5): (left, -45),
-        (-5, 5): (left, 45),
-        (5, 0): (right, 0),
-        (5, -5): (right, 45),
-        (5, 5): (right, -45),
-        (0, -5): (right, 90),
-        (0, 5): (right, -90),
+        (0, 0): (left, 0),  # 停止時は左向きの基本画像を使う
+        (-5, 0): (left, 0),  # 左へ進むので元の左向き画像を使う
+        (-5, -5): (left, -45),  # 左向き画像を時計回りに傾けて左上を向ける
+        (-5, 5): (left, 45),  # 左向き画像を反時計回りに傾けて左下を向ける
+        (5, 0): (right, 0),  # 右へ進むので左右反転した画像を使う
+        (5, -5): (right, 45),  # 右向き画像を反時計回りに傾けて右上を向ける
+        (5, 5): (right, -45),  # 右向き画像を時計回りに傾けて右下を向ける
+        (0, -5): (right, 90),  # 右向き画像を反時計回りに90度回して上を向ける
+        (0, 5): (right, -90),  # 右向き画像を時計回りに90度回して下を向ける
     }
     return {
         movement: pg.transform.rotozoom(image, angle, 0.9)
