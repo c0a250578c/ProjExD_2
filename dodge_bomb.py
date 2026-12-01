@@ -74,6 +74,8 @@ def main():
         if not inside_y:
             vy = -vy  # 上下の壁では縦の速度を反転
         bb_rct.clamp_ip(screen_rct)  # はみ出した分を戻して、画面内に収める
+        if kk_rct.colliderect(bb_rct):
+            return
         screen.blit(bb_img, bb_rct)
 
         pg.display.update()
