@@ -1,4 +1,5 @@
 import os
+import random
 import sys
 import pygame as pg
 
@@ -21,6 +22,17 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
+
+    bb_img = pg.Surface((20, 20))
+    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)
+    bb_img.set_colorkey((0, 0, 0))  # 黒い四隅を透明にする
+    bb_rct = bb_img.get_rect()
+    bb_rct.center = (
+        random.randint(10, WIDTH - 10),
+        random.randint(10, HEIGHT - 10),
+    )
+    vx, vy = 5, 5  # 毎フレーム右と下へ5ピクセル進む
+
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -37,6 +49,8 @@ def main():
                 sum_mv[1] += dy
         kk_rct.move_ip(sum_mv)
         screen.blit(kk_img, kk_rct)
+        bb_rct.move_ip(vx, vy)
+        screen.blit(bb_img, bb_rct)
         pg.display.update()
         tmr += 1
         clock.tick(50)
