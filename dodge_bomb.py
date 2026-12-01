@@ -25,6 +25,23 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     return inside_x, inside_y
 
 
+def game_over(screen: pg.Surface) -> None:
+    """画面を暗くし、泣いているこうかとんとGame Overを5秒間表示する。"""
+    overlay = pg.Surface(screen.get_size())
+    overlay.fill((0, 0, 0))
+    overlay.set_alpha(200)  # 元のゲーム画面がうっすら見えるようにする
+    screen.blit(overlay, (0, 0))
+
+    text = pg.font.Font(None, 80).render("Game Over", True, (255, 255, 255))
+    crying_img = pg.image.load("fig/8.png").convert_alpha()
+
+    center_x, center_y = screen.get_rect().center
+    screen.blit(crying_img, crying_img.get_rect(center=(center_x, center_y - 70)))
+    screen.blit(text, text.get_rect(center=(center_x, center_y + 30)))
+    pg.display.update()
+    pg.time.wait(5000)  # 5000ミリ秒 = 5秒
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -75,6 +92,7 @@ def main():
             vy = -vy  # 上下の壁では縦の速度を反転
         bb_rct.clamp_ip(screen_rct)  # はみ出した分を戻して、画面内に収める
         if kk_rct.colliderect(bb_rct):
+            game_over(screen)
             return
         screen.blit(bb_img, bb_rct)
 
