@@ -30,7 +30,7 @@ def game_over(screen: pg.Surface) -> None:
     """画面を暗くし、泣いているこうかとんとGame Overを5秒間表示する。"""
     overlay = pg.Surface(screen.get_size())
     overlay.fill((0, 0, 0))
-    overlay.set_alpha(200)
+    overlay.set_alpha(200)  # 背景がうっすら見えるように黒い幕を半透明にする
     screen.blit(overlay, (0, 0))
 
     text = pg.font.Font(None, 80).render("Game Over", True, (255, 255, 255))
@@ -40,7 +40,7 @@ def game_over(screen: pg.Surface) -> None:
     screen.blit(crying_img, crying_img.get_rect(center=(center_x, center_y - 70)))
     screen.blit(text, text.get_rect(center=(center_x, center_y + 30)))
     pg.display.update()
-    pg.time.wait(5000)
+    pg.time.wait(5000)  # 終了画面を読めるように5秒待つ
 
 
 def make_bomb_levels() -> tuple[list[pg.Surface], list[int]]:
@@ -49,12 +49,12 @@ def make_bomb_levels() -> tuple[list[pg.Surface], list[int]]:
     speed_multipliers = []
 
     for level in range(1, 11):
-        radius = 10 * level
+        radius = 10 * level  # 段階が上がるごとに半径を10ピクセル増やす
         image = pg.Surface((radius * 2, radius * 2))
         pg.draw.circle(image, (255, 0, 0), (radius, radius), radius)
         image.set_colorkey((0, 0, 0))
         images.append(image)
-        speed_multipliers.append(level)
+        speed_multipliers.append(level)  # 画像の段階と同じ倍率で移動を速くする
 
     return images, speed_multipliers
 
@@ -62,7 +62,7 @@ def make_bomb_levels() -> tuple[list[pg.Surface], list[int]]:
 def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     """移動量ごとに、進行方向を向いたこうかとんの画像を返す。"""
     left = pg.image.load("fig/3.png").convert_alpha()
-    right = pg.transform.flip(left, True, False)
+    right = pg.transform.flip(left, True, False)  # 左向きの元画像を左右反転して右向きにする
     directions = {
         (0, 0): (left, 0),
         (-5, 0): (left, 0),
@@ -84,13 +84,13 @@ def chase_direction(
     org: pg.Rect, dst: pg.Rect, current_xy: tuple[float, float]
 ) -> tuple[float, float]:
     """距離300未満なら現在の速度を保ち、それ以外では相手に向かう速度を返す。"""
-    dx = dst.centerx - org.centerx
-    dy = dst.centery - org.centery
+    dx = dst.centerx - org.centerx  # 爆弾からこうかとんまでの横方向の差
+    dy = dst.centery - org.centery  # 爆弾からこうかとんまでの縦方向の差
     distance = math.hypot(dx, dy)
-    if distance < 300:
+    if distance < 300:  # 近距離では急に向きを変えず、直前の方向を保つ
         return current_xy
 
-    scale = math.sqrt(50) / distance
+    scale = math.sqrt(50) / distance  # 向きを保ったまま、速度ベクトルの長さを√50にそろえる
     return dx * scale, dy * scale
 
 
@@ -126,13 +126,13 @@ def main():
         sum_mv = [0, 0]
         for key, (dx, dy) in DELTA.items():
             if key_lst[key]:
-                sum_mv[0] += dx
-                sum_mv[1] += dy
+                sum_mv[0] += dx  # 同時押しに対応するため、横の移動量を足す
+                sum_mv[1] += dy  # 同時押しに対応するため、縦の移動量を足す
 
         next_img = kk_imgs[tuple(sum_mv)]  # 合計移動量から向きを選ぶ
-        next_rect = next_img.get_rect(center=kk_rct.center)
+        next_rect = next_img.get_rect(center=kk_rct.center)  # 画像が回転しても中心位置を引き継ぐ
         next_rect.move_ip(sum_mv)
-        if all(check_bound(next_rect)):
+        if all(check_bound(next_rect)):  # 横と縦の両方が画面内なら移動を採用する
             kk_img, kk_rct = next_img, next_rect
         screen.blit(kk_img, kk_rct)
 
@@ -141,23 +141,23 @@ def main():
         bb_rct = bb_img.get_rect(center=bb_rct.center)  # 中心を保って判定範囲も拡大する
         speed = bomb_speeds[level]
         vx, vy = chase_direction(bb_rct, kk_rct, (vx, vy))
-        bb_rct.move_ip(vx * speed, vy * speed)
+        bb_rct.move_ip(vx * speed, vy * speed)  # 追従の向きを保ち、段階に応じて移動量を増やす
 
         inside_x, inside_y = check_bound(bb_rct)
         if not inside_x:
-            vx = -vx
+            vx = -vx  # 左右の壁に当たったので横の速度だけ反転する
         if not inside_y:
-            vy = -vy
-        bb_rct.clamp_ip(screen_rct)
+            vy = -vy  # 上下の壁に当たったので縦の速度だけ反転する
+        bb_rct.clamp_ip(screen_rct)  # 反射したフレームでも爆弾全体を画面内に収める
 
-        if kk_rct.colliderect(bb_rct):
+        if kk_rct.colliderect(bb_rct):  # 両方の位置を更新したあと、判定用の四角形の重なりを見る
             game_over(screen)
             return
 
         screen.blit(bb_img, bb_rct)
         pg.display.update()
         tmr += 1
-        clock.tick(50)
+        clock.tick(50)  # 毎秒最大50フレームに抑える
 
 
 if __name__ == "__main__":
