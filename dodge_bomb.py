@@ -58,13 +58,35 @@ def make_bomb_levels() -> tuple[list[pg.Surface], list[int]]:
     return images, speed_multipliers
 
 
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """移動量ごとに、進行方向を向いたこうかとんの画像を返す。"""
+    left = pg.image.load("fig/3.png").convert_alpha()
+    right = pg.transform.flip(left, True, False)
+    directions = {
+        (0, 0): (left, 0),
+        (-5, 0): (left, 0),
+        (-5, -5): (left, -45),
+        (-5, 5): (left, 45),
+        (5, 0): (right, 0),
+        (5, -5): (right, 45),
+        (5, 5): (right, -45),
+        (0, -5): (right, 90),
+        (0, 5): (right, -90),
+    }
+    return {
+        movement: pg.transform.rotozoom(image, angle, 0.9)
+        for movement, (image, angle) in directions.items()
+    }
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     screen_rct = screen.get_rect()
     bg_img = pg.image.load("fig/pg_bg.jpg")
 
-    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    kk_imgs = get_kk_imgs()
+    kk_img = kk_imgs[(0, 0)]
     kk_rct = kk_img.get_rect(center=(300, 200))
 
     bomb_images, bomb_speeds = make_bomb_levels()  # 開始時に10段階分を用意する
@@ -92,10 +114,11 @@ def main():
                 sum_mv[0] += dx
                 sum_mv[1] += dy
 
-        kk_rct.move_ip(sum_mv)
-        inside_x, inside_y = check_bound(kk_rct)
-        if not (inside_x and inside_y):
-            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
+        next_img = kk_imgs[tuple(sum_mv)]  # 合計移動量から向きを選ぶ
+        next_rect = next_img.get_rect(center=kk_rct.center)
+        next_rect.move_ip(sum_mv)
+        if all(check_bound(next_rect)):
+            kk_img, kk_rct = next_img, next_rect
         screen.blit(kk_img, kk_rct)
 
         level = min(tmr // 100, len(bomb_images) - 1)  # 100フレームごとに段階を上げる
