@@ -29,7 +29,7 @@ def game_over(screen: pg.Surface) -> None:
     """画面を暗くし、泣いているこうかとんとGame Overを5秒間表示する。"""
     overlay = pg.Surface(screen.get_size())
     overlay.fill((0, 0, 0))
-    overlay.set_alpha(200)  # 元のゲーム画面がうっすら見えるようにする
+    overlay.set_alpha(200)
     screen.blit(overlay, (0, 0))
 
     text = pg.font.Font(None, 80).render("Game Over", True, (255, 255, 255))
@@ -39,7 +39,23 @@ def game_over(screen: pg.Surface) -> None:
     screen.blit(crying_img, crying_img.get_rect(center=(center_x, center_y - 70)))
     screen.blit(text, text.get_rect(center=(center_x, center_y + 30)))
     pg.display.update()
-    pg.time.wait(5000)  # 5000ミリ秒 = 5秒
+    pg.time.wait(5000)
+
+
+def make_bomb_levels() -> tuple[list[pg.Surface], list[int]]:
+    """10段階の爆弾画像と、それぞれに対応する速度倍率を返す。"""
+    images = []
+    speed_multipliers = []
+
+    for level in range(1, 11):
+        radius = 10 * level
+        image = pg.Surface((radius * 2, radius * 2))
+        pg.draw.circle(image, (255, 0, 0), (radius, radius), radius)
+        image.set_colorkey((0, 0, 0))
+        images.append(image)
+        speed_multipliers.append(level)
+
+    return images, speed_multipliers
 
 
 def main():
@@ -49,16 +65,14 @@ def main():
     bg_img = pg.image.load("fig/pg_bg.jpg")
 
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
-    kk_rct = kk_img.get_rect()
-    kk_rct.center = (300, 200)
+    kk_rct = kk_img.get_rect(center=(300, 200))
 
-    bb_img = pg.Surface((20, 20))
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)
-    bb_img.set_colorkey((0, 0, 0))  # 円の周りの黒を透明にする
-    bb_rct = bb_img.get_rect()
-    bb_rct.center = (
-        random.randint(10, WIDTH - 10),
-        random.randint(10, HEIGHT - 10),
+    bomb_images, bomb_speeds = make_bomb_levels()  # 開始時に10段階分を用意する
+    bb_rct = bomb_images[0].get_rect(
+        center=(
+            random.randint(10, WIDTH - 10),
+            random.randint(10, HEIGHT - 10),
+        )
     )
     vx, vy = 5, 5
 
@@ -81,21 +95,27 @@ def main():
         kk_rct.move_ip(sum_mv)
         inside_x, inside_y = check_bound(kk_rct)
         if not (inside_x and inside_y):
-            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 移動量を打ち消して元に戻す
+            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         screen.blit(kk_img, kk_rct)
 
-        bb_rct.move_ip(vx, vy)
+        level = min(tmr // 100, len(bomb_images) - 1)  # 100フレームごとに段階を上げる
+        bb_img = bomb_images[level]
+        bb_rct = bb_img.get_rect(center=bb_rct.center)  # 中心を保って判定範囲も拡大する
+        speed = bomb_speeds[level]
+        bb_rct.move_ip(vx * speed, vy * speed)
+
         inside_x, inside_y = check_bound(bb_rct)
         if not inside_x:
-            vx = -vx  # 左右の壁では横の速度を反転
+            vx = -vx
         if not inside_y:
-            vy = -vy  # 上下の壁では縦の速度を反転
-        bb_rct.clamp_ip(screen_rct)  # はみ出した分を戻して、画面内に収める
+            vy = -vy
+        bb_rct.clamp_ip(screen_rct)
+
         if kk_rct.colliderect(bb_rct):
             game_over(screen)
             return
-        screen.blit(bb_img, bb_rct)
 
+        screen.blit(bb_img, bb_rct)
         pg.display.update()
         tmr += 1
         clock.tick(50)
